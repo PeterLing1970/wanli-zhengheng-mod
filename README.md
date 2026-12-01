@@ -16,14 +16,24 @@ MOD 作者 [PeterLing1970@Github](https://github.com/PeterLing1970)
 - **以军功拔擢新人。** 点将台从已控制的文化圈抽取三张招贤帖，可录用一人、安排拜师，或放弃并退回本次支付的六成金钱和军功。本机 0.7.8 开发包已有 **37 套点将台专用主立绘**。
 - **更新美术与界面。** 沿用上游铁线工笔立绘与四表情，为新增武将补画同画风立绘，部分新增美术由 AI 辅助制作。白兵加入罗马军团兵、安息铁甲骑兵等兵种造型。界面采用墨漆底色和朱砂主按钮。
 
-## 发布进度
+### 0.7.8 实机截图
+
+**羊皮纸大舆图** · 势力分布、地区城池外观与经营界面。
+
+![0.7.8 羊皮纸大舆图](docs/screenshots/0.7.8-strategy.webp)
+
+**白兵战场** · 双方列阵、武将头像与交战界面。
+
+![0.7.8 白兵战场](docs/screenshots/0.7.8-tactical.webp)
+
+## 源码与发布进度
 
 目前以 **0.7.8** 为开发基线。结局与战后尾声、开局「择主锦囊」、点将台揭帖演出和登录页的新名称与署名已列入后续改版计划。
 
-本仓库现阶段仅提供项目说明。游戏包与下载方式将在正式发布时公布。
+仓库中的 [`source/`](source/) 是从 0.7.8 发布包提取的源码快照，包含游戏界面、规则、剧本数据及 Electron 壳代码。完整美术、音频、第三方依赖与原始构建工程需另行取得。游戏包与下载方式将在正式发布时公布。
 
 ## 授权与致谢
 
 感谢 tianlin 及原项目贡献者。上游代码采用 MIT 许可证，原项目美术、模型和音频采用署名—非商业性使用 4.0 许可，第三方组件按各自许可使用。参见上游的 [LICENSE](https://github.com/tianlin/threekindoms/blob/main/LICENSE)、[LICENSE-ART](https://github.com/tianlin/threekindoms/blob/main/LICENSE-ART)、[NOTICE](https://github.com/tianlin/threekindoms/blob/main/NOTICE) 和 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans)。
 
-本 MOD 将在 GitHub 分享，仅供非商业用途。未经相关权利人许可，请勿将 MOD 整包或受非商业许可约束的素材用于商业用途。转载或二次修改时请保留原项目、MOD 和第三方署名，并标明改动。
+本 MOD 的源码快照在此公开。MOD 整包和非商业许可素材仅供非商业使用。未经相关权利人许可，请勿将 MOD 整包或受非商业许可约束的素材用于商业用途。转载或二次修改时请保留原项目、MOD 和第三方署名，并标明改动。

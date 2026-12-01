@@ -1,0 +1,499 @@
+{
+"table": {
+"baima": {
+"name": "白马义从",
+"kind": "special",
+"power": 1.3,
+"atk": {},
+"take": 1.0,
+"move": {
+"平": -1
+},
+"horseArcher": true
+},
+"xiandeng": {
+"name": "先登死士",
+"kind": "special",
+"power": 1.3,
+"atk": {
+"all": 1.12,
+"first": 1.5,
+"siege": 1.2,
+"vsCav": 1.2
+},
+"take": 1.0,
+"move": {}
+},
+"daji": {
+"name": "大戟士",
+"kind": "special",
+"power": 1.3,
+"atk": {},
+"take": 0.8,
+"move": {}
+},
+"hubao": {
+"name": "虎豹骑",
+"kind": "special",
+"power": 1.35,
+"atk": {
+"cav": 1.25
+},
+"take": 0.9,
+"move": {}
+},
+"qingzhou": {
+"name": "青州兵",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.12
+},
+"take": 0.9,
+"move": {}
+},
+"xianzhen": {
+"name": "陷阵营",
+"kind": "special",
+"power": 1.3,
+"atk": {
+"all": 1.05
+},
+"take": 0.8,
+"move": {},
+"noCapture": true
+},
+"langqi": {
+"name": "并州狼骑",
+"kind": "special",
+"power": 1.35,
+"atk": {
+"cav": 1.45
+},
+"take": 0.95,
+"move": {}
+},
+"feixiong": {
+"name": "飞熊军",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.12
+},
+"take": 0.9,
+"move": {}
+},
+"xiliang": {
+"name": "西凉铁骑",
+"kind": "special",
+"power": 1.3,
+"atk": {
+"cav": 1.32
+},
+"take": 0.95,
+"move": {
+"平": -1,
+"沙": -1
+}
+},
+"baier": {
+"name": "白毦兵",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"castle": 1.15
+},
+"take": 0.85,
+"move": {}
+},
+"dongzhou": {
+"name": "东州兵",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.12
+},
+"take": 0.9,
+"move": {}
+},
+"jiefan": {
+"name": "解烦营",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.12
+},
+"take": 0.9,
+"move": {}
+},
+"jinfan": {
+"name": "锦帆营",
+"kind": "special",
+"power": 1.3,
+"atk": {
+"all": 1.1,
+"water": 1.25
+},
+"take": 1.0,
+"move": {
+"河": -1
+}
+},
+"jingzhou": {
+"name": "荆州水师",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.1
+},
+"take": 1.0,
+"move": {
+"河": -1
+},
+"waterTake": 0.8
+},
+"danyang": {
+"name": "丹阳兵",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.12
+},
+"take": 0.9,
+"move": {
+"山": -1
+}
+},
+"huainan": {
+"name": "淮南军",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.12
+},
+"take": 0.9,
+"move": {}
+},
+"liaodong": {
+"name": "辽东铁骑",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.12
+},
+"take": 0.9,
+"move": {}
+},
+"jiaozhi": {
+"name": "交趾精兵",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.12
+},
+"take": 0.9,
+"move": {
+"山": -1
+}
+},
+"wuhuan": {
+"name": "乌桓突骑",
+"kind": "special",
+"power": 1.3,
+"atk": {
+"cav": 1.45,
+"cavFirst": 1.5
+},
+"take": 1.0,
+"move": {}
+},
+"xianbei": {
+"name": "鲜卑骑射",
+"kind": "special",
+"power": 1.3,
+"atk": {},
+"take": 1.0,
+"move": {},
+"horseArcher": true
+},
+"chanyu": {
+"name": "单于禁卫",
+"kind": "special",
+"power": 1.3,
+"atk": {
+"cav": 1.1
+},
+"take": 0.85,
+"move": {}
+},
+"shanyue": {
+"name": "山越兵",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.05,
+"mountain": 1.25
+},
+"take": 0.95,
+"move": {
+"山": -2
+}
+},
+"tengjia": {
+"name": "藤甲兵",
+"kind": "special",
+"power": 1.3,
+"atk": {},
+"take": 0.8,
+"move": {},
+"fireWeak": true
+},
+"mogong": {
+"name": "貊弓手",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"arc": 1.6
+},
+"take": 1.0,
+"move": {}
+},
+"wangting": {
+"name": "王庭护卫军",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.12
+},
+"take": 0.9,
+"move": {}
+},
+"kongque": {
+"name": "孔雀军团",
+"kind": "special",
+"power": 1.35,
+"atk": {
+"all": 1.27
+},
+"take": 1.0,
+"move": {
+"平": 1,
+"林": 1,
+"山": 1
+}
+},
+"pashen": {
+"name": "帕提亚神骑",
+"kind": "special",
+"power": 1.35,
+"atk": {
+"cav": 1.05
+},
+"take": 1.0,
+"move": {},
+"horseArcher": true
+},
+"yingqi": {
+"name": "鹰旗军团",
+"kind": "special",
+"power": 1.35,
+"atk": {
+"all": 1.12
+},
+"take": 0.85,
+"move": {}
+},
+"qinwei": {
+"name": "亲卫军",
+"kind": "special",
+"power": 1.25,
+"atk": {
+"all": 1.12
+},
+"take": 0.9,
+"move": {}
+},
+"g_qishi": {
+"name": "精锐骑士",
+"kind": "generic",
+"power": 1.18,
+"atk": {
+"all": 1.08,
+"cav": 1.1
+},
+"take": 1.0,
+"move": {
+"平": -1
+}
+},
+"g_caiguan": {
+"name": "精锐材官",
+"kind": "generic",
+"power": 1.18,
+"atk": {
+"arc": 1.1
+},
+"take": 0.92,
+"move": {
+"山": -1
+}
+},
+"g_louchuan": {
+"name": "精锐楼船",
+"kind": "generic",
+"power": 1.18,
+"atk": {
+"all": 1.05,
+"water": 1.15
+},
+"take": 1.0,
+"move": {
+"河": -1
+}
+}
+},
+"generic": {
+"平": "g_qishi",
+"山": "g_caiguan",
+"水": "g_louchuan"
+},
+"factions": {
+"baima": [
+"公孙瓒"
+],
+"xiandeng": [
+"袁绍"
+],
+"daji": [
+"袁绍"
+],
+"hubao": [
+"曹操"
+],
+"qingzhou": [
+"曹操"
+],
+"feixiong": [
+"董卓"
+],
+"xiliang": [
+"马腾"
+],
+"baier": [
+"刘备"
+],
+"dongzhou": [
+"刘璋"
+],
+"jiefan": [
+"孙策"
+],
+"jingzhou": [
+"刘表"
+],
+"danyang": [
+"陶谦"
+],
+"huainan": [
+"袁术"
+],
+"liaodong": [
+"公孙度"
+],
+"jiaozhi": [
+"士燮"
+],
+"wuhuan": [
+"乌桓"
+],
+"xianbei": [
+"鲜卑"
+],
+"chanyu": [
+"北匈奴"
+],
+"shanyue": [
+"山越"
+],
+"tengjia": [
+"南蛮"
+],
+"mogong": [
+"高句丽"
+],
+"wangting": [
+"北贵霜"
+],
+"kongque": [
+"南贵霜"
+],
+"pashen": [
+"安息"
+],
+"yingqi": [
+"罗马"
+],
+"qinwei": [
+"夫余",
+"三韩",
+"扶桑"
+]
+},
+"officers": {
+"baima": [
+"赵云",
+"公孙续"
+],
+"xiandeng": [
+"麴义"
+],
+"daji": [
+"张郃",
+"高览"
+],
+"hubao": [
+"曹纯"
+],
+"xianzhen": [
+"高顺"
+],
+"langqi": [
+"吕布"
+],
+"xiliang": [
+"马超",
+"庞德"
+],
+"baier": [
+"陈到"
+],
+"jinfan": [
+"甘宁"
+],
+"jingzhou": [
+"蔡瑁"
+],
+"wuhuan": [
+"蹋顿"
+],
+"xianbei": [
+"轲比能"
+],
+"chanyu": [
+"须卜成"
+],
+"tengjia": [
+"兀突骨"
+],
+"wangting": [
+"塞西·卡皮尔",
+"埃克纳特"
+],
+"kongque": [
+"拉胡尔"
+],
+"pashen": [
+"阿特拉托美"
+]
+}
+}

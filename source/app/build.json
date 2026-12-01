@@ -1,0 +1,135 @@
+{
+ "version": "0.7.8",
+ "commit": "0bedb14+bawang-tianxia-078",
+ "built": "2026-11-28T15:58:38.179658+00:00",
+ "music": {
+  "bgm-strategy": [
+   "assets/audio/remix/bgm-strategy.mp3",
+   "assets/audio/original/bgm-strategy.mp3"
+  ],
+  "bgm-battle": [
+   "assets/audio/remix/bgm-battle.mp3",
+   "assets/audio/original/bgm-battle.mp3"
+  ],
+  "bgm-skirmish": [
+   "assets/audio/remix/bgm-skirmish.mp3",
+   "assets/audio/original/bgm-skirmish.mp3"
+  ],
+  "bgm-duel": [
+   "assets/audio/remix/bgm-duel.mp3",
+   "assets/audio/original/bgm-duel.mp3"
+  ],
+  "bgm-result": [
+   "assets/audio/remix/bgm-result.mp3",
+   "assets/audio/original/bgm-result.mp3"
+  ],
+  "sfx-select": [
+   "assets/audio/original/sfx-select.mp3"
+  ],
+  "sfx-cancel": [
+   "assets/audio/original/sfx-cancel.mp3"
+  ],
+  "sfx-step": [
+   "assets/audio/original/sfx-step.mp3"
+  ],
+  "sfx-volley-land": [
+   "assets/audio/original/sfx-volley-land.mp3"
+  ],
+  "sfx-clash": [
+   "assets/audio/original/sfx-clash.mp3"
+  ],
+  "sfx-duel-ride": [
+   "assets/audio/original/sfx-duel-ride.mp3"
+  ],
+  "sfx-duel-swing": [
+   "assets/audio/original/sfx-duel-swing.mp3"
+  ],
+  "sfx-chime": [
+   "assets/audio/original/sfx-chime.mp3"
+  ],
+  "sfx-duel-desperate": [
+   "assets/audio/original/sfx-duel-desperate.mp3"
+  ],
+  "sfx-duel-blow": [
+   "assets/audio/original/sfx-duel-blow.mp3"
+  ],
+  "sfx-horn": [
+   "assets/audio/original/sfx-horn.mp3"
+  ],
+  "sfx-victory": [
+   "assets/audio/original/sfx-victory.mp3"
+  ],
+  "bgm-title": [
+   "assets/audio/remix/bgm-title.mp3",
+   "assets/audio/original/bgm-title.mp3"
+  ],
+  "bgm-select": [
+   "assets/audio/remix/bgm-select.mp3",
+   "assets/audio/original/bgm-select.mp3",
+   "assets/audio/remix/bgm-title.mp3",
+   "assets/audio/original/bgm-title.mp3"
+  ],
+  "bgm-ending": [
+   "assets/audio/remix/bgm-ending.mp3",
+   "assets/audio/original/bgm-ending.mp3"
+  ],
+  "bgm-gameover": [
+   "assets/audio/remix/bgm-gameover.mp3",
+   "assets/audio/original/bgm-gameover.mp3"
+  ],
+  "sfx-arrow": [
+   "assets/audio/original/sfx-arrow.mp3"
+  ],
+  "cue-land": [
+   "assets/audio/original/cue-land.mp3"
+  ],
+  "cue-industry": [
+   "assets/audio/original/cue-industry.mp3"
+  ],
+  "cue-town": [
+   "assets/audio/original/cue-town.mp3"
+  ],
+  "cue-move": [
+   "assets/audio/original/cue-move.mp3"
+  ],
+  "cue-envoy": [
+   "assets/audio/original/cue-envoy.mp3"
+  ],
+  "cue-record": [
+   "assets/audio/original/cue-record.mp3"
+  ],
+  "cue-sortie": [
+   "assets/audio/original/cue-sortie.mp3"
+  ],
+  "cue-conscript": [
+   "assets/audio/original/cue-conscript.mp3"
+  ],
+  "cue-study": [
+   "assets/audio/original/cue-study.mp3"
+  ],
+  "cue-st-fire": [
+   "assets/audio/original/cue-st-fire.mp3"
+  ],
+  "cue-st-ruse": [
+   "assets/audio/original/cue-st-ruse.mp3"
+  ],
+  "cue-st-lure": [
+   "assets/audio/original/cue-st-lure.mp3"
+  ],
+  "cue-st-trap": [
+   "assets/audio/original/cue-st-trap.mp3"
+  ],
+  "cue-disaster": [
+   "assets/audio/original/cue-disaster.mp3"
+  ],
+  "cue-aiwar": [
+   "assets/audio/original/cue-aiwar.mp3"
+  ],
+  "cue-income": [
+   "assets/audio/original/cue-income.mp3"
+  ],
+  "cue-levelup": [
+   "assets/audio/original/cue-levelup.mp3"
+  ]
+ }
+}

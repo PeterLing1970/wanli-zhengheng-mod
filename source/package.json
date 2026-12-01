@@ -1,0 +1,8 @@
+{
+  "name": "bawang-hd2d",
+  "version": "0.7.8",
+  "description": "霸王的大陆 HD-2D（天下）",
+  "main": "main.js",
+  "productName": "BaWang HD-2D",
+  "private": true
+}
