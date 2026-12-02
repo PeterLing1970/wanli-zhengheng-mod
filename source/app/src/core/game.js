@@ -545,6 +545,8 @@ export function takeLevelUps(g) {
 }
 
 // ---------- Talent / unification checks (6.9) ----------
+export const talentFloor = () => D.rules.talent_floor ?? 30;
+
 export function talentCount(g) {
   const otherRulers = new Set(g.factions.filter((f) => f.id !== g.current).map((f) => f.ruler));
   return g.officers.filter((o) => o.status !== DEAD && !otherRulers.has(o.id)).length;
@@ -628,7 +630,7 @@ async function rotate(g, io) {
     // A record saved while its ruler sat in his captor's city (0.3.4 and before) is put right here.
     if (rulerTaken(g, f) && !(await succession(g, io, f, g.factions[f].ruler, true))) { if (g.over) return; continue; }
     g.current = f;
-    if (talentCount(g) < (D.rules.talent_floor ?? 30)) { g.over = { type: 'talent' }; await io.event({ type: 'talent' }); return; }
+    if (talentCount(g) < talentFloor()) { g.over = { type: 'talent' }; await io.event({ type: 'talent' }); return; }
     g.books = books(g, f); g.booksMax = g.books; g.acted = {}; g.delegated = false;
     if (!g.monthDone) {
       g.monthDone = true;

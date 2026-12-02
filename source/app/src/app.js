@@ -64,6 +64,8 @@ const AI_FAST = 'hd2d-ai-fast';
 const aiFast = () => readFlag(AI_FAST, true);
 
 const { name, cityName, NONE } = G;
+const MOD_NAME = '万里争衡';
+const MOD_TITLE = `霸王的大陆 HD-2D：${MOD_NAME}`;
 const factionName = (f) => G.factionName(g, f);
 // Everything the title waits for is asked for at once; each optional list fails on its own (an empty list), as when they were
 // fetched one after another, and is applied in the same order (the portrait list over the manifest's).
@@ -78,6 +80,8 @@ const [D, files, portraitList, faceList, halfbodyList, titleArt, officerList, du
   optional(json('assets/ai/sprites/officers/index.json')), optional(json('assets/ai/sprites/duel/index.json')),
   optional(json('assets/ai/sprites/march/index.json')), optional(json('assets/ai/sprites/troops/index.json')),
 ]);
+const isWanli = D.pack?.id === G.BUILTIN_PACK;
+if (isWanli) document.title = MOD_TITLE;
 try { for (const id of portraitList) files.portraits[id] = `assets/ai/portraits/${id}.webp`; } catch {}
 setPortraits(files.portraits);
 // Expression busts, listed as "<id>-<mood>"; officers without them fall back to the original pixel expressions.
@@ -1012,7 +1016,12 @@ renderer.setAnimationLoop((t) => {
 // 版本号 for the 说明 (天使之翼723@devblog). A package carries build.json (desktop/build-app.mjs: version and commit);
 // the dev server has none, so the version comes from desktop/package.json and is marked 开发版.
 // 霸王 mod UI 改版：标题画面页脚标出 mod 名与版本号，截图反馈时分得清。
-const modVer = () => { const p = h('p', { class: 'modver' }, '霸王 mod（非官方修改版）'); gameVersion().then((t) => { if (t) p.textContent = `霸王 mod（非官方修改版）· ${t}`; }); return p; };
+const modVer = () => {
+  const label = isWanli ? '非官方修改版' : '霸王 mod（非官方修改版）';
+  const p = h('p', { class: 'modver' }, label);
+  gameVersion().then((t) => { if (t) p.textContent = `${label} · ${t}`; });
+  return p;
+};
 let versionText;
 function gameVersion() {
   return (versionText ??= json('build.json').then((b) => `版本 ${b.version ?? '?'}（${b.commit}）`)
@@ -1614,10 +1623,10 @@ async function pickPack() {
   try { const r = await fetch('mods/index.json', { cache: 'no-store' }); if (r.ok) list = await r.json(); } catch {}
   const now = G.data().pack?.id ?? null;
   const choice = await modal('选择开局', (close) => [
-    h('p', { class: 'hint' }, '「天下」是0.6.0起的开局：三国群雄与异族、朝鲜、扶桑、贵霜、安息、罗马同处一张大舆图。「原版」是FC的七雄30城。各开局的记录单独存放，互不影响。'),
+    h('p', { class: 'hint' }, `「${MOD_NAME}」（原「天下」）是0.6.0起的开局：三国群雄与异族、朝鲜、扶桑、贵霜、安息、罗马同处一张大舆图。「原版」是FC的七雄30城。各开局的记录单独存放，互不影响。`),
     // The desktop build also reads the player's own packs (desktop/main.js USER_MODS).
     location.protocol === 'app:' ? h('p', { class: 'hint' }, '自己的数据包：把包的文件夹放进「文稿/BaWang HD-2D/mods」，再打开这里。') : null,
-    h('div', { class: 'slots packs' }, [{ id: G.BUILTIN_PACK, name: '天下', version: '26家势力 · 83城', builtin: true }, { id: null, name: '原版', author: '', version: '' }, ...(Array.isArray(list) ? list : [])].map((p) =>
+    h('div', { class: 'slots packs' }, [{ id: G.BUILTIN_PACK, name: MOD_NAME, version: '26家势力 · 83城', builtin: true }, { id: null, name: '原版', author: '', version: '' }, ...(Array.isArray(list) ? list : [])].map((p) =>
       h('button', { class: `btn slot ${(p.id ?? null) === now ? 'on' : ''}`, onclick: () => close(p.id ?? 'none') },
         h('b', {}, String(p.name ?? p.id)), h('span', {}, p.builtin ? `${p.version} · 内置` : p.id ? `${p.version ?? ''}${p.author ? ` · ${p.author}` : ''}${p.local ? ' · 文稿' : ''}` : '189年 · 七雄 · 30城')))),
     h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: () => close(null) }, '取消'))]);
@@ -1651,7 +1660,11 @@ async function title() {
   const list = G.saves(), quick = G.loadQuick(), auto = PHONE ? G.loadAuto() : null; // auto: what a page the phone threw away left behind (自动续玩 below)
   const records = [...list, quick, auto].filter(Boolean), saved = G.latest(records), count = records.filter((r) => r !== auto).length, held = peekSuspend();
   // The opening (arrow, flash, band) plays once per visit; coming back from 选择君主 shows the finished title.
-  const screen = createTitle({ audio, intro: !titleSeen, sys: sysButtons(),
+  const edition = isWanli ? [
+    h('h1', { 'aria-label': MOD_TITLE }, MOD_NAME, h('small', {}, 'MOD')),
+    h('a', { href: 'https://github.com/PeterLing1970', target: '_blank', rel: 'noopener noreferrer' }, 'MOD 作者 ', rawText('PeterLing1970@Github')),
+  ] : null;
+  const screen = createTitle({ audio, intro: !titleSeen, sys: sysButtons(), edition,
     menu: [held ? h('button', { class: 'btn', onclick: async (e) => {
         if (e.currentTarget.disabled) return;
         e.currentTarget.disabled = true; audio.unlock();
@@ -2044,9 +2057,8 @@ async function resolveRecruitDrawModal(draw) {
     const render = () => {
       revealAllBtn.disabled = revealed.every(Boolean);
       cardsRow.replaceChildren(...cards.map((cCard, i) => {
-        const isRev = revealed[i], isPick = picked === i, tr = cCard.trait ? G.traitOf(cCard.trait) : null;
-        if (!isRev) {
-          return h('button', { type: 'button', class: `rc-card sealed ${TIER_META[cCard.tier]?.css || ''}`, onclick: () => {
+        if (!revealed[i]) {
+          return h('button', { type: 'button', class: 'rc-card sealed', onclick: () => {
             const next = revealRecruitCard(g, i);
             revealed[i] = next[i];
             audio.sfx('sfx-chime');
@@ -2054,6 +2066,7 @@ async function resolveRecruitDrawModal(draw) {
           } },
           h('div', { class: 'rc-seal' }, h('b', {}, '招贤帖'), h('span', {}, '密函待启'), h('small', {}, '点击揭印')));
         }
+        const isPick = picked === i, tr = cCard.trait ? G.traitOf(cCard.trait) : null;
         const cardArt = recruitArt(cCard.portraitKey);
         return h('div', { class: `rc-card open ${TIER_META[cCard.tier]?.css || ''} ${isPick ? 'picked' : ''}`, ...pressable(() => {
           picked = i;
@@ -4401,7 +4414,7 @@ async function ending() {
     // The HUD goes and any banner still up with it: the map alone, all one colour.
     strategy.refresh(g); strategy.resetView(); strategy.select?.(null); clear(); document.querySelectorAll('body > .banner').forEach((b) => b.remove());
     await banner('天下统一', colorOf(P), 1600);
-    await message('天下统一', `${name(ruler)}大人，恭喜您统一全国！`, G.evaluator(g), 'joy');
+    await message('天下统一', `恭贺${name(ruler)}，${g.cities.length}城，悉归一统！`, G.evaluator(g), 'joy');
     await fade(true);
     const officers = [...new Set(g.cities.flatMap((c) => c.officers))].filter((id) => id !== ruler);
     const list = await fetch('data/thanks.txt', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
@@ -4411,7 +4424,7 @@ async function ending() {
     stage = await playFall([`${g.year}年${g.month + 1}月`, `${factionName(P)}军的旗帜，从这片大陆上消失了。`], '霸业成空', () => fade(false));
   } else if (o.type === 'talent') {
     audio.playBgm('bgm-gameover'); await fade(true);
-    stage = await playFall(['天下武将不足三十人，乱世就此落幕。'], '人才凋零', () => fade(false));
+    stage = await playFall([`天下尚存的人才已不足 ${G.talentFloor()} 人，乱世就此落幕。`], '人才凋零', () => fade(false));
   }
   if (stage) { await fade(true); stage.close(); title(); await fade(false); } else title();
 }

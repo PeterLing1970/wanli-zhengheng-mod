@@ -168,16 +168,17 @@ function plotArrow(ctx, tx, ty, ang, len, sunk, alpha = 1) {
 }
 
 // ---------- Screen ----------
-export function createTitle({ audio, menu, footnote, sys, intro = true }) {
+export function createTitle({ audio, menu, footnote, sys, edition, intro = true }) {
   const fb = document.createElement('canvas'), fx = fb.getContext('2d');
   const cv = h('canvas', { class: 'tt-canvas' }), ctx = cv.getContext('2d');
   const flash = h('div', { class: 'tt-flash' });
-  const sub = h('div', { class: 'tt-sub' }, '霸王的大陆');
+  const sub = h('div', { class: 'tt-sub' }, edition ? '霸王的大陆 HD-2D' : '霸王的大陆');
+  const editionBox = edition ? h('div', { class: 'tt-edition' }, edition) : null;
   const band = h('div', { class: 'tt-band' }, h('div', { class: 'tt-band-img' }), h('div', { class: 'tt-sun' }), h('div', { class: 'tt-motes' }));
   const press = h('div', { class: 'tt-press' }, '— 按任意键 —');
   const menuBox = h('div', { class: 'tt-menu' }, menu);
   const foot = h('div', { class: 'tt-foot' }, footnote);
-  const stage = h('div', { class: 'tt-stage' }, band, cv, sub, press, menuBox);
+  const stage = h('div', { class: 'tt-stage' }, band, cv, sub, press, editionBox, menuBox);
   const wrap = h('div', { class: `tt ${intro ? '' : 'instant'}` }, stage, flash, foot, sys);
 
   let logo = null, two = null, P = 3, L = { lx: 0, ly: 0, tx: 0, ty: 0, ix: 0, iy: 0 };
@@ -197,14 +198,19 @@ export function createTitle({ audio, menu, footnote, sys, intro = true }) {
     L.ix = L.lx + logo.hit.x; L.iy = L.ly + logo.hit.y;
     const bottom = (L.ly + lh) * P;
     sub.style.top = `${bottom - P * SUB.over}px`; sub.style.right = `${W - (L.tx + two.w) * P}px`; sub.style.fontSize = `${Math.round(P * SUB.size)}px`;
-    const bandTop = bottom + P * BAND_GAP;
+    const titleBottom = bottom + P * BAND_GAP;
     // The menu grows with records / a suspended battle, and footer lines may wrap after fonts load.
     // Reserve their real heights first; the landscape uses only the space left between logo and menu.
     const menuH = menuBox.getBoundingClientRect().height, footH = foot.getBoundingClientRect().height;
     const tight = document.body.classList.contains('phone'), gapM = tight ? 8 : 22; // a phone's screen is short: less air round the menu (src/phone.css)
+    let bandTop = titleBottom;
+    if (editionBox) {
+      editionBox.style.top = `${titleBottom}px`;
+      bandTop += editionBox.getBoundingClientRect().height + (tight ? 8 : 16);
+    }
     const bandH = Math.max(0, Math.min(W / 3, H * 0.36, H - (tight ? 4 : 12) - footH - (tight ? 6 : 16) - menuH - gapM - bandTop));
     stage.style.setProperty('--band-top', `${bandTop}px`); stage.style.setProperty('--band-h', `${bandH}px`);
-    press.style.top = `${bandTop + 8}px`;
+    press.style.top = `${titleBottom + 8}px`;
     menuBox.style.top = `${bandTop + bandH + gapM}px`;
   }
 
@@ -356,6 +362,7 @@ export function createTitle({ audio, menu, footnote, sys, intro = true }) {
   const ready = paintedLogo().then((p) => p || brush()).then((built) => {
     logo = built; two = buildTwo(Math.round(logo.lh * TWO_K)); LEN = Math.round(logo.lh * 0.95);
     layout(); addEventListener('resize', onResize); sizes.observe(menuBox); sizes.observe(foot);
+    if (editionBox) sizes.observe(editionBox);
     t0 = performance.now(); last = t0; if (!intro) { skip(); }
     raf = requestAnimationFrame(frame);
   });

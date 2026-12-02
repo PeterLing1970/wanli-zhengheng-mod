@@ -8,7 +8,6 @@ import { name } from './core/game.js';
 import { h, avatar, face } from './ui.js';
 // The 鸣谢 and makers are players' own names: rawText keeps them as written in 繁體 too.
 import { rawText } from './lang.js';
-const zhNum = (n) => { const d = '〇一二三四五六七八九'; return n < 10 ? d[n] : n < 100 ? `${n >= 20 ? d[Math.floor(n / 10)] : ''}十${n % 10 ? d[n % 10] : ''}` : String(n); }; // 霸王 mod: 「一统N州」 follows the map (天下 83)
 
 const ART = { dusk: 'assets/ai/ending/dusk.webp', dawn: 'assets/ai/ending/dawn.webp', court: 'assets/ai/ending.webp', hall: 'assets/ai/ending/hall.webp', fallen: 'assets/ai/ending/fallen.webp' };
 const MAKERS = ['tianlin@GitHub'];
@@ -83,7 +82,7 @@ async function hall(stage, g, ruler, score, parts) {
     h('div', { class: 'end-frame' }, face(ruler)), // the whole portrait (2:3 like the frame), as upstream 0.4.5
     h('div', { class: 'end-result-body' },
       h('h2', {}, '天下统一'),
-      h('p', { class: 'end-when' }, `${g.year}年${g.month + 1}月　${name(ruler)}平定${zhNum(g.cities.length)}州`),
+      h('p', { class: 'end-when' }, `${g.year}年${g.month + 1}月　${name(ruler)}平定${g.cities.length}城`),
       h('p', { class: 'end-level' }, LEVEL[g.level] ?? ''),
       h('div', { class: 'end-score' }, h('span', {}, '统一度'), h('b', {}, score)),
       h('div', { class: 'end-parts' },
@@ -174,7 +173,7 @@ export async function playUnification({ g, D, ruler, score, parts, officers, lis
     const years = g.year - 189;
     if (score >= 70) await scene(stage, ART.dusk, [years > 0 ? `${cnYears(years)}年干戈，到今日为止。` : '不足一年的干戈，到今日为止。', '刀枪入库，征人还乡，炊烟又升起来了。']);
     if (score >= 40) {
-      await scene(stage, ART.dawn, [`${zhNum(g.cities.length)}州的山河，在晨光里一点点亮起来。`, `走到这里的人，是${name(ruler)}。`]);
+      await scene(stage, ART.dawn, [`晨光里，${g.cities.length}座城池渐次亮起。`, `走到这里的人，是${name(ruler)}。`]);
       await scene(stage, ART.court, ['百官列于阶下，四方的旗帜都到齐了。', '乱世从这一天起，翻过了最后一页。'], { hold: 5000 });
     }
     await hall(stage, g, ruler, score, parts);
