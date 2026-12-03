@@ -28,7 +28,7 @@ const RECRUIT_PORTRAITS = {
   nomad: { military: ["recruit-nomad-w01","recruit-nomad-w02","recruit-nomad-w03"], civil: ["recruit-nomad-c01","recruit-nomad-c02"] },
   rome: { military: ["recruit-rome-w01","recruit-rome-w02","recruit-rome-w03"], civil: ["recruit-rome-c01","recruit-rome-c02"] },
   kushan: { military: ["recruit-kushan-w01","recruit-kushan-w02"], civil: ["recruit-kushan-c01","recruit-kushan-c02"] },
-  south: { military: ["recruit-south-w01"], civil: [] },
+  south: { military: ["recruit-south-w01","recruit-south-w02"], civil: ["recruit-south-c01","recruit-south-c02"] },
 };
 
 const recruitPortraitKeys = new Set(Object.values(RECRUIT_PORTRAITS).flatMap(({ military, civil }) => [...military, ...civil]));

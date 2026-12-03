@@ -37,6 +37,7 @@ import {
   chooseRecruitTrait, calcWarMerit, awardMerit,
   activePendingDraw, revealRecruitCard, abandonPreview, abandonRecruit,
 } from './core/recruit.js';
+import { ADVISOR_QUESTIONS, recommendRulers, pickRandomRuler } from './core/advisor.js';
 import { genericArt } from './core/pack.js';
 import * as B from './core/batch.js';
 import { aiTurn, aiDomestic } from './core/ai.js';
@@ -57,7 +58,6 @@ import { fresh as freshInput, padPressed, GUARD } from './commitguard.js';
 import { PREF, readFlag, writeFlag, readPref, writePref } from './prefs.js';
 import { POLICY } from './core/delegate.js';
 import { ELITE_LEVEL, eliteChoices, convertElite, eliteCap, eliteCount } from './core/elite.js';
-const zhNum = (n) => { const d = '〇一二三四五六七八九'; return n < 10 ? d[n] : n < 100 ? `${n >= 20 ? d[Math.floor(n / 10)] : ''}十${n % 10 ? d[n % 10] : ''}` : String(n); }; // 霸王 mod: 「一统N州」 follows the map (天下 83)
 // 电脑回合快进 (0.4.6, a switch kept in the browser, on by default): wars and notices between computer houses go to the log
 // without their pictures, and an AI turn does not hold the 战略中 plaque; anything that touches the player plays as before.
 const AI_FAST = 'hd2d-ai-fast';
@@ -81,11 +81,11 @@ const [D, files, portraitList, faceList, halfbodyList, titleArt, officerList, du
   optional(json('assets/ai/sprites/march/index.json')), optional(json('assets/ai/sprites/troops/index.json')),
 ]);
 const isWanli = D.pack?.id === G.BUILTIN_PACK;
-if (isWanli) document.title = MOD_TITLE;
+document.title = isWanli ? MOD_TITLE : '霸王的大陆 HD-2D';
 try { for (const id of portraitList) files.portraits[id] = `assets/ai/portraits/${id}.webp`; } catch {}
 setPortraits(files.portraits);
 // Expression busts, listed as "<id>-<mood>"; officers without them fall back to the original pixel expressions.
-try { const faces = {}; for (const k of faceList) { const [id, mood] = k.split('-'); (faces[id] ||= {})[mood] = `assets/ai/faces/${k}.webp`; } setFaces(faces); } catch {}
+try { const faces = {}; for (const k of faceList) { const cut = k.lastIndexOf('-'); if (cut <= 0) continue; const id = k.slice(0, cut), mood = k.slice(cut + 1); (faces[id] ||= {})[mood] = `assets/ai/faces/${k}.webp`; } setFaces(faces); } catch {}
 // Standard waist-up portraits (tools/build_halfbody.py), for the large slots; listed by officer id. Kept in this mod:
 // the 天下 officers' own portraits are these (upstream 0.4.5 retired the set with its 铁线工笔 redraw).
 try { const hb = {}; for (const id of halfbodyList) hb[id] = `assets/ai/halfbody/${id}.webp`; setHalfbody(hb); } catch {}
@@ -1772,6 +1772,7 @@ async function setup() {
   const code = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], typed = [];
   const onCode = (e) => {
     if (!levels.isConnected) return removeEventListener('keydown', onCode);
+    if (blocking()) return;
     typed.push(e.key); if (typed.length > 12) typed.shift();
     if (typed.length === 12 && typed.every((k, i) => k === code[i % 4])) { typed.length = 0; if (!(cheat && level === 0)) { setCheat(true); toast('<strong>秘技成立：君主所在城 金米全满</strong>'); } }
   };
@@ -1780,11 +1781,164 @@ async function setup() {
   const start = h('button', { class: 'btn primary', disabled: true, style: { fontSize: '20px', padding: '10px 40px', letterSpacing: '8px' }, onclick: () => { if (start.disabled) return; start.disabled = true; const ng = G.newGame(ruler, level); if (cheat && level === 0) G.maxRulerCity(ng); if (ageless) ng.ageless = true; if (noWarDeath) ng.noWarDeath = true; if (sangu) ng.sangu = true; if (freeSave) ng.freeSave = true; if (warlike) ng.warlike = true; if (noStudy) ng.noStudy = true; if (aiFloor !== 50) ng.aiStudyFloor = aiFloor; if (officerBooks) ng.officerBooks = true; begin(ng, false); } }, '开始');
   // The original's order, then a pack's houses (7, the unowned, is never one).
   const houses = [4, 2, 3, 1, 6, 5, 0, ...D.factions.slice(8).map((f) => f.id)];
-  if (houses.length > 7) rulers.style.setProperty('--n', houses.length <= 10 ? houses.length : houses.length <= 16 ? Math.ceil(houses.length / 2) : Math.ceil(houses.length / 3));
-  rulers.classList.toggle('many', houses.length > 16); // 天下: 26 houses in three rows of smaller cards
+  // 天下剧本 26 家势力之后预留右下角第 27 格作为「择主锦囊」入口（原版 7 家保持原本单行布局）
+  const showAdvisor = houses.length > 16;
+  const slots = houses.length + (showAdvisor ? 1 : 0);
+  if (slots > 7) rulers.style.setProperty('--n', slots <= 10 ? slots : slots <= 16 ? Math.ceil(slots / 2) : Math.ceil(slots / 3));
+  rulers.classList.toggle('many', houses.length > 16); // 天下: 26 houses + advisor in 3x9 grid
   const cultNote = h('p', { class: 'hint setup-culture' }, '点选君主可查看该势力的文化圈被动与君主特技');
+  let advisorAnswers = { region: 'any', style: 'steady', bootstrap: 'any' };
+  const advHelpers = {
+    cultureOf: G.cultureOf,
+    traitOf: G.traitOf,
+    silkHubIds: new Set(G.traitsBind()?.silkroad?.hubIds || []),
+  };
+  const ADVISOR_ICON_SVG = '<svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">'
+    + '<path d="M22 14 C25 9 39 9 42 14 L38 21 L26 21 Z" fill="rgba(255,216,144,.22)" stroke="#ffd890" stroke-width="2" stroke-linejoin="round"/>'
+    + '<path d="M24 21 C14 27 12 45 20 53 C26 57 38 57 44 53 C52 45 50 27 40 21 Z" fill="rgba(168,108,38,.28)" stroke="#f0c878" stroke-width="2" stroke-linejoin="round"/>'
+    + '<path d="M24 21 Q32 25 40 21" fill="none" stroke="#ffd890" stroke-width="2.2"/>'
+    + '<path d="M27 22 L20 31 M37 22 L44 31" fill="none" stroke="#e09a4e" stroke-width="1.8" stroke-linecap="round"/>'
+    + '<circle cx="32" cy="39" r="6" fill="rgba(255,222,148,.22)" stroke="#ffd890" stroke-width="1.8"/>'
+    + '<path d="M32 34.5 L33.5 38 L37 39 L33.5 40 L32 43.5 L30.5 40 L27 39 L30.5 38 Z" fill="#ffe4a8"/>'
+    + '</svg>';
+
+  const selectRuler = (fid, { focusCard = false } = {}) => {
+    if (fid == null || !houses.includes(fid)) return;
+    const fac = D.factions[fid];
+    ruler = fid;
+    start.disabled = false;
+    start.textContent = `${name(fac.ruler)} · 出征`;
+    drawRulers();
+    const card = rulers.querySelector('.ruler.on');
+    card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (focusCard) card?.focus({ preventScroll: true });
+  };
+
+  async function openAdvisorModal() {
+    const picked = await modal('择主锦囊', (close) => {
+      let view = 'quiz';
+      const box = h('div', { class: 'adv-box' });
+      const draw = () => {
+        if (view === 'quiz') {
+          const preview = recommendRulers(D, houses, advisorAnswers, advHelpers);
+          box.replaceChildren(
+            h('div', { class: 'adv-head' },
+              h('p', {}, '答三问匹配契合君主，或直接随机抽取一位开局。选定后仍可随时调整难度与规则。'),
+              h('span', { class: 'adv-pool-tag' }, `当前范围：${preview.candidatesCount} 位君主`),
+            ),
+            ...ADVISOR_QUESTIONS.map((q) => {
+              const curOpt = q.options.find((o) => o.id === advisorAnswers[q.key]) || q.options[0];
+              return h('div', { class: 'adv-q', 'data-q': q.key },
+                h('div', { class: 'adv-q-top' },
+                  h('b', {}, q.title),
+                  h('small', { class: 'adv-q-desc' }, curOpt.desc),
+                ),
+                h('div', { class: 'adv-opts' }, ...q.options.map((opt) => {
+                  const on = advisorAnswers[q.key] === opt.id;
+                  return h('button', {
+                    class: `btn adv-opt ${on ? 'on' : ''}`,
+                    'data-opt': opt.id,
+                    'aria-pressed': on ? 'true' : 'false',
+                    onclick: () => {
+                      advisorAnswers = { ...advisorAnswers, [q.key]: opt.id };
+                      draw();
+                      box.querySelector(`.adv-q[data-q="${q.key}"] .adv-opt[data-opt="${opt.id}"]`)?.focus({ preventScroll: true });
+                    },
+                  }, opt.label);
+                })),
+              );
+            }),
+            h('div', { class: 'foot adv-foot' },
+              h('button', { class: 'btn', onclick: () => close(null) }, '返回手选'),
+              h('button', {
+                class: 'btn adv-rand',
+                onclick: () => {
+                  const fid = pickRandomRuler(houses);
+                  if (fid != null) close({ fid, mode: 'random' });
+                },
+              }, '随机一位'),
+              h('button', {
+                class: 'btn primary',
+                onclick: () => {
+                  view = 'result';
+                  draw();
+                  box.querySelector('.adv-card')?.focus({ preventScroll: true });
+                },
+              }, '查看推荐'),
+            ),
+          );
+          return;
+        }
+
+        const res = recommendRulers(D, houses, advisorAnswers, advHelpers);
+        const top = res.items[0] || null;
+        const summaryTags = ADVISOR_QUESTIONS.map((q) => q.options.find((o) => o.id === advisorAnswers[q.key])?.label).filter(Boolean);
+        box.replaceChildren(
+          h('div', { class: 'adv-head' },
+            h('div', { class: 'adv-tags' }, ...summaryTags.map((t) => h('span', {}, t))),
+            h('span', { class: 'adv-pool-tag' }, `匹配自 ${res.candidatesCount} 位君主（点卡片即可选定）`),
+          ),
+          h('div', { class: 'adv-list' }, ...res.items.map((item, idx) => {
+            const p = item.profile;
+            const roleTag = idx === 0 ? '首选推荐' : idx === 1 ? '备选一' : '备选二';
+            return h('div', {
+              class: `panel adv-card ${idx === 0 ? 'adv-primary' : ''}`,
+              'data-fid': String(item.fid),
+              ...pressable(() => close({ fid: item.fid, mode: 'recommend', item })),
+            },
+            avatar(item.rulerId),
+            h('div', { class: 'adv-card-body' },
+              h('div', { class: 'adv-card-head' },
+                h('span', { class: `adv-badge ${idx === 0 ? 'primary' : ''}` }, roleTag),
+                h('b', {}, item.rulerName),
+                h('small', { class: 'adv-meta' }, `${p.capName} · ${p.cityCount}城 ${p.offCount}将`),
+                p.culture ? h('small', { class: 'adv-cult' }, `${p.culture.label}${p.trait ? ` · ${p.trait.name}` : ''}`) : null,
+              ),
+              h('p', { class: 'adv-reason' }, item.reason),
+            ),
+            );
+          })),
+          h('div', { class: 'foot adv-foot' },
+            h('button', {
+              class: 'btn',
+              onclick: () => {
+                view = 'quiz';
+                draw();
+                box.querySelector('.adv-opt.on')?.focus({ preventScroll: true });
+              },
+            }, '重做三问'),
+            h('button', {
+              class: 'btn adv-rand',
+              onclick: () => {
+                const fid = pickRandomRuler(houses);
+                if (fid != null) close({ fid, mode: 'random' });
+              },
+            }, '随机一位'),
+            h('button', { class: 'btn', onclick: () => close(null) }, '返回手选'),
+            top ? h('button', {
+              class: 'btn primary',
+              onclick: () => close({ fid: top.fid, mode: 'recommend', item: top }),
+            }, `选定首选 · ${top.rulerName}`) : null,
+          ),
+        );
+      };
+      draw();
+      return box;
+    }, { wide: true, label: '择主锦囊', focus: (box) => box.querySelector('.adv-opt.on') });
+
+    if (picked?.fid == null) return;
+    selectRuler(picked.fid, { focusCard: true });
+    const chosenName = name(D.factions[picked.fid].ruler);
+    const chosenCap = D.cities[D.factions[picked.fid].city]?.name || D.cities.find((c) => c.faction === picked.fid)?.name || '';
+    if (picked.mode === 'random') {
+      toast(`随机选定：<strong>${chosenName}</strong>（${chosenCap}），按「出征」即可开局`);
+    } else {
+      toast(`择主锦囊选定：<strong>${chosenName}</strong>（${chosenCap}），按「出征」即可开局`);
+    }
+  }
+
   const drawRulers = () => {
-    rulers.replaceChildren(...houses.map((f) => {
+    const cards = houses.map((f) => {
       const fac = D.factions[f], cs = D.cities.filter((c) => c.faction === f), offs = cs.reduce((a, c) => a + c.officers.length, 0);
       const o = D.officers[fac.ruler], cu = G.cultureOf(f), tr = G.traitOf(fac.ruler);
       const tip = [
@@ -1799,7 +1953,22 @@ async function setup() {
           h('div', { class: 'rstat' }, h('span', {}, '武', h('em', {}, o.war)), h('span', {}, '智', h('em', {}, o.int)), h('span', {}, '德', h('em', {}, o.virtue))),
           h('small', {}, `${cs.length}城 · ${offs}将`), h('small', { class: 'towns' }, cs.map((c) => c.name).join(' · ')),
           cu ? h('small', { class: 'rcult' }, cu.label, tr ? ` · ${tr.name}` : '') : null));
-    }));
+    });
+    if (showAdvisor) {
+      cards.push(h('div', {
+        class: 'panel ruler ruler-advisor',
+        title: '根据开局偏好三问推荐势力，或随机指派一位君主',
+        'aria-label': '择主锦囊：三问荐主或随机一位',
+        ...pressable(() => { openAdvisorModal(); }),
+      },
+      h('div', { class: 'adv-tile-badge', html: ADVISOR_ICON_SVG }),
+      h('div', { class: 'meta adv-tile-meta' },
+        h('b', {}, '择主锦囊'),
+        h('small', {}, '三问荐主 · 随机一位'),
+        h('small', { class: 'rcult' }, '推荐后仍手点出征'),
+      )));
+    }
+    rulers.replaceChildren(...cards);
     if (ruler != null) {
       const cu = G.cultureOf(ruler), tr = G.traitOf(D.factions[ruler].ruler);
       const parts = [];
@@ -1861,7 +2030,7 @@ async function begin(state, loaded, resume = null, { keepSuspend = false, notice
     if (notices.length) toast(`<em>${notices.join('；')}</em>`, 6000);
     await fade(false); // a resumed war fades in on its own field (fieldWar)
   }
-  if (!loaded) await message('出征', `${g.year}年，天下大乱。${name(g.factions[g.player].ruler)}于${cityName(g.factions[g.player].city)}起兵，志在一统${zhNum(g.cities.length)}州。<br>每月君主领取<b>命令书</b>，${g.officerBooks ? '按在职武将人数发放（将令制：每名武将每月只能执行一次命令，没行动的武将按城市「方针」自动做事）' : '按占城数发放'}；用尽即结束本月行动。<br>进度<b>不会自动保存</b>：在己方城市选「城 → 记录」，或「☰ 系统 → 记录进度」存档（消耗一张命令书）。`, g.factions[g.player].ruler);
+  if (!loaded) await message('出征', `${g.year}年，天下大乱。${name(g.factions[g.player].ruler)}于${cityName(g.factions[g.player].city)}起兵，志在一统${g.cities.length}城。<br>每月君主领取<b>命令书</b>，${g.officerBooks ? '按在职武将人数发放（将令制：每名武将每月只能执行一次命令，没行动的武将按城市「方针」自动做事）' : '按占城数发放'}；用尽即结束本月行动。<br>进度<b>不会自动保存</b>：在己方城市选「城 → 记录」，或「☰ 系统 → 记录进度」存档（消耗一张命令书）。`, g.factions[g.player].ruler);
   if (loaded) g.endTurn = false;
   try { if (resume) await resumeWar(resume); await G.run(g, io); } catch (e) { console.error(e); await message('错误', String(e.stack || e)); }
   await ending();
@@ -1941,16 +2110,49 @@ async function silkRoadModal() {
     h('div', { class: 'foot' }, h('button', { class: 'btn primary', onclick: () => close() }, '关闭'))));
 }
 
-async function resolveRecruitDrawModal(draw) {
+const RECRUIT_WAX_HALF = (idx, side) => `<svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+  <defs>
+    <radialGradient id="rcWaxGrad-${idx}-${side}" cx="38%" cy="34%" r="68%">
+      <stop offset="0%" stop-color="#e15a41"/>
+      <stop offset="56%" stop-color="#a12214"/>
+      <stop offset="100%" stop-color="#5d0f08"/>
+    </radialGradient>
+  </defs>
+  <path d="M28 4C34 4 38 6 42 9C47 12 51 17 51 24C52 30 50 36 47 41C44 47 37 51 29 52C21 52 14 49 9 43C5 37 4 30 5 23C6 16 11 10 17 7C21 5 24 4 28 4Z" fill="url(#rcWaxGrad-${idx}-${side})" stroke="#541008" stroke-width="1.5"/>
+  <circle cx="28" cy="28" r="17.5" fill="none" stroke="#f5cb82" stroke-opacity=".58" stroke-width="1.2"/>
+  <circle cx="28" cy="28" r="14.5" fill="none" stroke="#f5cb82" stroke-opacity=".34" stroke-dasharray="2 2" stroke-width="1"/>
+  <text x="28" y="33" text-anchor="middle" font-size="13.5" font-weight="700" letter-spacing="1" fill="#fbe2ae" font-family="serif">招贤</text>
+</svg>`;
+
+const recruitWaxHtml = (idx) => `<i class="rc-wax-l">${RECRUIT_WAX_HALF(idx, 'l')}</i><i class="rc-wax-r">${RECRUIT_WAX_HALF(idx, 'r')}</i>`;
+
+async function resolveRecruitDrawModal(draw, { fresh = false } = {}) {
   if (!draw || draw.resolved) return;
   const origCid = draw.cid, c = g.cities[origCid], rd = G.recruitData();
   const mentorOfficers = c && c.faction === g.player ? c.officers : [];
   const cards = draw.cards;
   const revealed = [...(draw.revealed || [false, false, false])];
-  let picked = null, mentorId = null, settling = false;
+  const phase = revealed.map((r) => (r ? 'open' : 'sealed'));
+  const queued = [false, false, false];
+  const justOpened = [false, false, false];
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let introActive = Boolean(fresh && !reduced && revealed.every((r) => !r));
+  let picked = null, mentorId = null, settling = false, closed = false;
 
   await modal('点将台 · 招贤帖三选一', (close) => {
-    const cardsRow = h('div', { class: 'rc-cards' });
+    const timers = new Set();
+    const after = (ms, fn) => {
+      const id = setTimeout(() => { timers.delete(id); if (!closed) fn(); }, ms);
+      timers.add(id);
+      return id;
+    };
+    const clearTimers = () => { for (const id of timers) clearTimeout(id); timers.clear(); };
+
+    const slots = [0, 1, 2].map((i) => h('div', { class: 'rc-slot', style: { '--i': String(i) } }));
+    const cardsRow = h('div', { class: 'rc-cards' }, ...slots);
+    const skipHint = h('div', { class: 'rc-skip-hint', hidden: !introActive }, '三封密函落案中 · 点击任意处或按键跳过');
+    const deck = h('div', { class: `rc-deck rc-desk ${introActive ? 'rc-intro-play' : ''}` });
+
     const nameInput = h('input', { type: 'text', maxlength: 8, placeholder: '可自拟姓名（留空用原名）' });
     const mentorSel = h('select', {},
       h('option', { value: '' }, '不拜师 · 直接收入帐下'),
@@ -1959,21 +2161,155 @@ async function resolveRecruitDrawModal(draw) {
         return h('option', { value: id }, `${name(id)}（武${o.war}/智${o.int}/德${o.virtue}${mt ? ` · ${mt.name}` : ''}）`);
       }));
     const previewBox = h('div', { class: 'rc-preview' });
-    const revealAllBtn = h('button', { class: 'btn', onclick: () => {
-      const next = revealRecruitCard(g, 'all');
-      revealed[0] = next[0]; revealed[1] = next[1]; revealed[2] = next[2];
-      audio.sfx('sfx-chime');
-      render();
-    } }, '全部揭帖');
+
+    const syncRevealBtn = () => { revealAllBtn.disabled = phase.every((p, idx) => p !== 'sealed' || queued[idx]); };
+    const syncPicked = () => {
+      slots.forEach((slot, idx) => slot.firstElementChild?.classList.toggle('picked', phase[idx] === 'open' && picked === idx));
+    };
+
+    const finishIntro = () => {
+      if (!introActive) return;
+      introActive = false;
+      deck.classList.remove('rc-intro-play');
+      skipHint.hidden = true;
+      syncRevealBtn();
+    };
+
+    const onIntroKey = (e) => {
+      if (!introActive || closed || e.key === 'Tab') return;
+      e.preventDefault();
+      e.stopPropagation();
+      finishIntro();
+    };
+    addEventListener('keydown', onIntroKey, true);
+    deck.addEventListener('pointerdown', () => { if (introActive) finishIntro(); }, true);
+
+    const safeClose = (val) => {
+      if (closed) return;
+      closed = true;
+      clearTimers();
+      removeEventListener('keydown', onIntroKey, true);
+      close(val);
+    };
+
+    const renderSlot = (i) => {
+      const cCard = cards[i];
+      if (phase[i] !== 'open') {
+        const breaking = phase[i] === 'breaking';
+        const btn = h('button', {
+          type: 'button',
+          class: `rc-card sealed ${breaking ? 'breaking' : ''}`,
+          disabled: breaking,
+          onclick: () => triggerReveal(i, { delay: 0, duration: 400, focusAfter: true }),
+        },
+        h('div', { class: 'rc-flap', 'aria-hidden': 'true' }),
+        h('div', { class: 'rc-seal' },
+          h('div', { class: 'rc-wax', html: recruitWaxHtml(i) }),
+          h('b', {}, '招贤帖'),
+          h('span', {}, '密函待启'),
+          h('small', {}, breaking ? '破印展卷…' : '点击揭印')));
+        slots[i].replaceChildren(btn);
+        return;
+      }
+      const isPick = picked === i, tr = cCard.trait ? G.traitOf(cCard.trait) : null;
+      const cardArt = recruitArt(cCard.portraitKey);
+      const stampText = cCard.tier === 'legend' ? '绝品' : cCard.tier === 'rare' ? '珍品' : '';
+      const cardEl = h('div', {
+        class: `rc-card open ${TIER_META[cCard.tier]?.css || ''} ${isPick ? 'picked' : ''} ${justOpened[i] ? 'just-opened' : ''}`,
+        ...pressable(() => {
+          picked = i;
+          nameInput.value = cCard.name;
+          syncPicked();
+          updatePreview();
+        }),
+      },
+      stampText ? h('div', { class: 'rc-stamp', 'aria-hidden': 'true' }, stampText) : null,
+      justOpened[i] ? h('div', { class: 'rc-sheen', 'aria-hidden': 'true' }) : null,
+      h('div', { class: 'rc-tier' }, h('b', {}, cCard.tierLabel), h('span', {}, `${rd?.cultures?.[cCard.culture]?.label || '汉室'} · ${cCard.army}军 · Lv.${cCard.level}`)),
+      h('div', { class: 'rc-head' }, cardArt
+        ? h('img', { src: cardArt, class: 'rc-art ai', alt: cCard.name })
+        : face(cCard.art, 'rc-art', 'calm'),
+      h('div', { class: 'rc-meta' },
+        h('strong', {}, cCard.name),
+        h('div', { class: 'rc-nums' }, h('span', {}, '武 ', h('b', {}, cCard.war)), h('span', {}, '智 ', h('b', {}, cCard.int)),
+          h('span', {}, '德 ', h('b', {}, cCard.virtue)), h('span', {}, '体 ', h('b', {}, cCard.hp))))),
+      tr ? h('div', { class: 'rc-trait' }, h('b', {}, tr.name), h('span', {}, tr.desc))
+        : h('div', { class: 'rc-trait empty' }, h('span', {}, '无自带词条（可拜师学艺）')));
+      slots[i].replaceChildren(cardEl);
+    };
+
+    const triggerReveal = (i, { delay = 0, duration = 300, focusAfter = true, quiet = false } = {}) => {
+      if (closed || settling || phase[i] !== 'sealed') return;
+      if (introActive) finishIntro();
+      revealRecruitCard(g, i);
+
+      const completeOpen = () => {
+        if (closed) return;
+        queued[i] = false;
+        phase[i] = 'open';
+        revealed[i] = true;
+        justOpened[i] = !reduced && duration > 0;
+        renderSlot(i);
+        if (!quiet) audio.sfx(cards[i].tier === 'legend' ? 'sfx-victory' : 'sfx-chime');
+        syncRevealBtn();
+        updatePreview();
+        if (focusAfter && picked == null) slots[i].firstElementChild?.focus?.({ preventScroll: true });
+        if (justOpened[i]) after(850, () => {
+          justOpened[i] = false;
+          slots[i].firstElementChild?.classList.remove('just-opened');
+        });
+      };
+
+      if (reduced || duration <= 0) {
+        completeOpen();
+        return;
+      }
+
+      const startBreak = () => {
+        if (closed || phase[i] !== 'sealed') return;
+        queued[i] = false;
+        phase[i] = 'breaking';
+        renderSlot(i);
+        syncRevealBtn();
+        audio.sfx('sfx-select');
+        after(duration, completeOpen);
+      };
+
+      if (delay > 0) {
+        if (queued[i]) return;
+        queued[i] = true;
+        syncRevealBtn();
+        after(delay, startBreak);
+      } else {
+        startBreak();
+      }
+    };
+
+    const revealAllRemaining = () => {
+      if (closed || settling) return;
+      if (introActive) finishIntro();
+      const todo = [0, 1, 2].filter((idx) => phase[idx] === 'sealed' && !queued[idx]);
+      if (!todo.length) return;
+      revealRecruitCard(g, 'all');
+      if (reduced) {
+        const bestIdx = todo.find((idx) => cards[idx].tier === 'legend') ?? todo[0];
+        todo.forEach((idx) => triggerReveal(idx, { delay: 0, duration: 0, focusAfter: idx === todo[0], quiet: idx !== bestIdx }));
+        return;
+      }
+      todo.forEach((idx, n) => triggerReveal(idx, { delay: n * 130, duration: 240, focusAfter: n === 0 }));
+    };
+
+    const revealAllBtn = h('button', { class: 'btn', onclick: revealAllRemaining }, '全部揭帖');
     const deferBtn = h('button', { class: 'btn', title: '暂时收起招贤帖窗口，可先查阅城池或人物志；本月结束前仍须回来择才或弃选', onclick: () => {
       if (settling) return;
       toast('招贤帖已暂存挂起：本月结束前点击「军 → 拔擢」即可继续定夺');
-      close();
+      safeClose();
     } }, '暂缓定夺');
     const abandonBtn = h('button', { class: 'btn rc-abandon', title: '放弃本轮三张招贤帖，退回 60% 金与军功，不增加后续拔擢价格', onclick: async () => {
       if (settling) return;
+      if (introActive) finishIntro();
       let prev = abandonPreview(g);
-      if (!prev.ok) { toast(`<em>${prev.why}</em>`); close(); return; }
+      if (!prev.ok) { toast(`<em>${prev.why}</em>`); safeClose(); return; }
       if (prev.unrevealedCount > 0) {
         const preAct = await modal('尚有未揭开的招贤帖', (subClose) => h('div', { class: 'rc-abandon-box' },
           h('p', {}, `当前还有 ${prev.unrevealedCount} 张招贤帖尚未揭印。揭开查看不会影响 60% 退费，也不会改变保底进度。`),
@@ -1982,10 +2318,7 @@ async function resolveRecruitDrawModal(draw) {
             h('button', { class: 'btn', onclick: () => subClose('proceed') }, '直接进入弃选确认'),
             h('button', { class: 'btn primary', onclick: () => subClose('reveal') }, '先全部揭帖查看'))));
         if (preAct === 'reveal') {
-          const next = revealRecruitCard(g, 'all');
-          revealed[0] = next[0]; revealed[1] = next[1]; revealed[2] = next[2];
-          audio.sfx('sfx-chime');
-          render();
+          revealAllRemaining();
           return;
         }
         if (preAct !== 'proceed') return;
@@ -2004,19 +2337,19 @@ async function resolveRecruitDrawModal(draw) {
       if (!ok || settling) return;
       settling = true;
       const out = abandonRecruit(g, draw.drawId);
-      if (!out.ok) { settling = false; toast(`<em>${out.why}</em>`); close(); return; }
+      if (!out.ok) { settling = false; toast(`<em>${out.why}</em>`); safeClose(); return; }
       audio.sfx('sfx-chime');
       addLog(`点将台放弃本轮招贤帖：退回${out.refundCity != null ? cityName(out.refundCity) : ''}金 <strong>${out.refundGold}</strong>、军功 <strong>${out.refundMerit}</strong>（下次仍需 ${out.nextCostMerit} 军功）`);
       toast(`已放弃本轮招贤：退还 <strong>${out.refundGold}</strong> 金、<strong>${out.refundMerit}</strong> 军功`);
       strategy.refresh(g); hud();
-      close();
+      safeClose();
     } }, '放弃本轮（退60%）');
     const confirmBtn = h('button', { class: 'btn primary', disabled: true, onclick: () => {
       if (settling || picked == null) return;
       settling = true;
       const cand = cards[picked];
       const out = commitRecruit(g, origCid, cand, { customName: nameInput.value, mentorId, drawId: draw.drawId });
-      if (!out.ok) { settling = false; toast(`<em>${out.why}</em>`); close(); return; }
+      if (!out.ok) { settling = false; toast(`<em>${out.why}</em>`); safeClose(); return; }
       audio.sfx('sfx-chime');
       if (out.mode === 'direct') {
         const tr = G.traitOf(g, out.id);
@@ -2027,12 +2360,12 @@ async function resolveRecruitDrawModal(draw) {
         toast(`<strong>「${out.training.cand.name}」已拜入 ${out.training.mentorName} 门下修业！</strong>`);
       }
       strategy.refresh(g); hud();
-      close();
+      safeClose();
     } }, '请先揭帖并选择一位');
 
     const updatePreview = () => {
       if (picked == null) {
-        previewBox.replaceChildren(h('span', { class: 'hint' }, '点击上方墨漆招贤帖翻牌，再点击已翻开的帖文选中一位将才；若均不合意，可选择「放弃本轮（退60%）」。'));
+        previewBox.replaceChildren(h('span', { class: 'hint' }, '点击上方密函破印展卷，再点击已展开的帖文选中一位将才；若均不合意，可选择「放弃本轮（退60%）」。'));
         confirmBtn.disabled = true;
         confirmBtn.textContent = '请先选定招贤帖';
         return;
@@ -2054,53 +2387,32 @@ async function resolveRecruitDrawModal(draw) {
 
     mentorSel.onchange = () => { mentorId = mentorSel.value === '' ? null : Number(mentorSel.value); updatePreview(); };
 
-    const render = () => {
-      revealAllBtn.disabled = revealed.every(Boolean);
-      cardsRow.replaceChildren(...cards.map((cCard, i) => {
-        if (!revealed[i]) {
-          return h('button', { type: 'button', class: 'rc-card sealed', onclick: () => {
-            const next = revealRecruitCard(g, i);
-            revealed[i] = next[i];
-            audio.sfx('sfx-chime');
-            render();
-          } },
-          h('div', { class: 'rc-seal' }, h('b', {}, '招贤帖'), h('span', {}, '密函待启'), h('small', {}, '点击揭印')));
-        }
-        const isPick = picked === i, tr = cCard.trait ? G.traitOf(cCard.trait) : null;
-        const cardArt = recruitArt(cCard.portraitKey);
-        return h('div', { class: `rc-card open ${TIER_META[cCard.tier]?.css || ''} ${isPick ? 'picked' : ''}`, ...pressable(() => {
-          picked = i;
-          nameInput.value = cCard.name;
-          render();
-        }) },
-        h('div', { class: 'rc-tier' }, h('b', {}, cCard.tierLabel), h('span', {}, `${rd?.cultures?.[cCard.culture]?.label || '汉室'} · ${cCard.army}军 · Lv.${cCard.level}`)),
-        h('div', { class: 'rc-head' }, cardArt
-          ? h('img', { src: cardArt, class: 'rc-art ai', alt: cCard.name })
-          : face(cCard.art, 'rc-art', 'calm'),
-          h('div', { class: 'rc-meta' },
-            h('strong', {}, cCard.name),
-            h('div', { class: 'rc-nums' }, h('span', {}, '武 ', h('b', {}, cCard.war)), h('span', {}, '智 ', h('b', {}, cCard.int)),
-              h('span', {}, '德 ', h('b', {}, cCard.virtue)), h('span', {}, '体 ', h('b', {}, cCard.hp))))),
-        tr ? h('div', { class: 'rc-trait' }, h('b', {}, tr.name), h('span', {}, tr.desc))
-          : h('div', { class: 'rc-trait empty' }, h('span', {}, '无自带词条（可拜师学艺）')));
-      }));
-      updatePreview();
-    };
-    render();
+    [0, 1, 2].forEach(renderSlot);
+    syncRevealBtn();
+    updatePreview();
 
-    return h('div', { class: 'rc-deck' },
+    if (introActive) {
+      after(80, () => { if (introActive) audio.sfx('sfx-step'); });
+      after(260, () => { if (introActive) audio.sfx('sfx-step'); });
+      after(440, () => { if (introActive) audio.sfx('sfx-step'); });
+      after(920, finishIntro);
+    }
+
+    deck.append(
+      skipHint,
       cardsRow,
       h('div', { class: 'rc-form' },
         h('label', {}, h('span', {}, '赐名 / 改名'), nameInput),
         h('label', {}, h('span', {}, '拜师修业'), mentorSel)),
       previewBox,
       h('div', { class: 'foot rc-foot' }, revealAllBtn, abandonBtn, deferBtn, h('span', { style: { flex: 1 } }), confirmBtn));
+    return deck;
   }, { wide: true, forced: true });
 }
 
 async function openRecruitModal(cid) {
   const pending = activePendingDraw(g);
-  if (pending) return resolveRecruitDrawModal(pending);
+  if (pending) return resolveRecruitDrawModal(pending, { fresh: false });
   const c = g.cities[cid], sts = recruitStatus(g, cid), rd = G.recruitData();
   const labels = sts.cultureLabels?.length ? sts.cultureLabels : [rd?.cultures?.[sts.culture]?.label ?? '汉室'];
   const poolTitle = labels.length <= 3 ? `${labels.join('·')}风` : `已通${labels.length}域`;
@@ -2127,7 +2439,7 @@ async function openRecruitModal(cid) {
   if (!draw.ok) return toast(`<em>${draw.why}</em>`);
   audio.sfx('sfx-chime');
   hud();
-  return resolveRecruitDrawModal(draw);
+  return resolveRecruitDrawModal(draw, { fresh: true });
 }
 // The strategy HUD's panels make way for each other at any window size (feedback D47, 2026-11-12: at the 1024×600 the
 // desktop window allows, the dock covered the end of the city panel's officer rows). The city panel and the columns on
@@ -4409,6 +4721,9 @@ async function ending() {
   let stage;
   if (o.type === 'unify') {
     const ruler = g.factions[P].ruler;
+    const parts = o.parts || G.unificationParts(g);
+    const score = o.score ?? parts.score;
+    const epilogue = o.epilogue || G.unificationEpilogue(g);
     audio.playBgm('bgm-ending');
     // The realm whole on the map, in the player's colour, before the 军师 speaks (喜, bank 26 $85D4).
     // The HUD goes and any banner still up with it: the map alone, all one colour.
@@ -4418,7 +4733,7 @@ async function ending() {
     await fade(true);
     const officers = [...new Set(g.cities.flatMap((c) => c.officers))].filter((id) => id !== ruler);
     const list = await fetch('data/thanks.txt', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
-    stage = await playUnification({ g, D, ruler, score: o.score, parts: G.unificationParts(g), officers, list: list.split('\n').map((l) => l.trim()).filter(Boolean), onReady: () => fade(false) });
+    stage = await playUnification({ g, D, ruler, score, parts, epilogue, officers, list: list.split('\n').map((l) => l.trim()).filter(Boolean), onReady: () => fade(false) });
   } else if (o.type === 'gameover') {
     audio.playBgm('bgm-gameover'); await fade(true);
     stage = await playFall([`${g.year}年${g.month + 1}月`, `${factionName(P)}军的旗帜，从这片大陆上消失了。`], '霸业成空', () => fade(false));

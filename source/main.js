@@ -348,7 +348,7 @@ function createWindow() {
   const win = new BrowserWindow({
     ...(place ? place.bounds : { width: SIZE[0], height: SIZE[1] }), backgroundColor: '#000000',
     minWidth: Math.min(MIN[0], place?.area.width ?? MIN[0]), minHeight: Math.min(MIN[1], place?.area.height ?? MIN[1]),
-    title: '霸王的大陆 HD-2D', autoHideMenuBar: true,
+    title: '霸王的大陆 HD-2D：万里争衡', autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, devTools, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') },
   });
   const wc = win.webContents;

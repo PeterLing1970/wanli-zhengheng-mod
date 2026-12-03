@@ -546,6 +546,7 @@ export function takeLevelUps(g) {
 
 // ---------- Talent / unification checks (6.9) ----------
 export const talentFloor = () => D.rules.talent_floor ?? 30;
+export const talentFull = () => D.rules.talent_full ?? 130;
 
 export function talentCount(g) {
   const otherRulers = new Set(g.factions.filter((f) => f.id !== g.current).map((f) => f.ruler));
@@ -553,13 +554,49 @@ export function talentCount(g) {
 }
 export function unificationParts(g) {
   const ruler = g.factions[g.player].ruler;
+  const full = talentFull();
   let n = 0, loy = 0, gov = 0;
   for (const c of g.cities) { gov += c.gov; for (const id of c.officers) if (id !== ruler) { n++; loy += g.officers[id].loyalty; } }
-  return { officers: n, loyalty: n ? Math.floor(loy / n) : 0, talent: Math.floor((n * 100) / (D.rules.talent_full ?? 130)), gov: Math.floor(gov / g.cities.length) };
+  const loyalty = n ? Math.floor(loy / n) : 0;
+  // 人才分以上限 100 封顶，同时保留真实麾下人数供结算页显示
+  const talent = Math.min(100, Math.floor((n * 100) / full));
+  const avgGov = g.cities.length ? Math.floor(gov / g.cities.length) : 0;
+  const score = Math.floor((loyalty + talent + avgGov) / 3);
+  return { officers: n, full, loyalty, talent, gov: avgGov, score };
 }
 export function unificationScore(g) {
-  const { loyalty, talent, gov } = unificationParts(g);
-  return Math.floor((loyalty + talent + gov) / 3);
+  return unificationParts(g).score;
+}
+// 战后尾声：占领末城结算时按当时存在的异文化抵抗城数与丝路商埠生成一至两句短尾声
+export function unificationEpilogue(g) {
+  const P = g.player;
+  const isWorld = D.cities.length > 30;
+  if (traitsEnabled(g) && isWorld) TH.syncCityResist(g);
+  const resistCount = (traitsEnabled(g) && isWorld)
+    ? g.cities.filter((c) => c.faction === P && !!c.resist?.active && c.resist.progress < 120).length
+    : 0;
+  const lines = [
+    resistCount > 0
+      ? `四海虽归版图，仍有 ${resistCount} 城处于平定期，新朝尚需遣使教化、徐图安辑，治理之路仍在继续。`
+      : (isWorld
+        ? '诸方风土皆已归心，海内再无抵抗之城，新朝得以轻徭薄赋、安民复业。'
+        : '九州底定，海内安宁，新朝得以息兵养民、安民复业。'),
+  ];
+  const srBind = traitsBind()?.silkroad;
+  const totalHubs = srBind?.hubIds?.length ?? 0;
+  const silk = (traitsEnabled(g) && isWorld && totalHubs > 0)
+    ? silkRoadInfo(g, P)
+    : { count: 0, gold: 0 };
+  if (silk.count > 0) {
+    lines.push(
+      silk.count >= totalHubs && totalHubs >= 2
+        ? `丝路 ${silk.count} 处商埠全线贯通，驼铃帆影往来不绝，海陆商道渐趋兴盛。`
+        : silk.count >= 2
+          ? `丝路已有 ${silk.count} 处商埠相连通商，胡汉货殖渐次流转。`
+          : '西域商道仅余 1 处商埠在握，待四方平复后再续通衢。',
+    );
+  }
+  return { resistCount, silkCount: silk.count, silkTotalHubs: totalHubs, silkGold: silk.gold, lines, text: lines.join('') };
 }
 // Who congratulates the ruler: the realm's sharpest mind, the later city and slot on a tie, as the original's scan at
 // bank 26 $C626 (research/endings-two-player-evidence.md §2), which does not leave out the ruler.
@@ -575,7 +612,13 @@ export async function run(g, io) {
   while (!g.over) {
     // Unification is judged before the turn can rotate: a war won with the last command book must not
     // roll into next month's deaths and successions first (the original checks at the command entry).
-    if (citiesOf(g, g.player).length === g.cities.length) { g.over = { type: 'unify', score: unificationScore(g) }; await io.event({ type: 'unify', score: g.over.score }); return; }
+    if (citiesOf(g, g.player).length === g.cities.length) {
+      const parts = unificationParts(g);
+      const epilogue = unificationEpilogue(g);
+      g.over = { type: 'unify', score: parts.score, parts, epilogue };
+      await io.event({ type: 'unify', score: parts.score, parts, epilogue });
+      return;
+    }
     const hasPendingRecruit = !!(g.recruitState?.pendingDraw && !g.recruitState.pendingDraw.resolved);
     if (g.current == null || ((g.books <= 0 || g.endTurn) && !hasPendingRecruit)) {
       // 委任: the player's officers who did nothing this month carry out their city's 方针 before the month goes on.

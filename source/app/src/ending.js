@@ -74,10 +74,11 @@ async function scene(stage, src, lines, { hold = SHOT.hold, foot = false } = {})
 }
 
 // The result: who, when and how well, with the three parts of the 统一度 so that a low one explains itself.
-async function hall(stage, g, ruler, score, parts) {
+async function hall(stage, g, ruler, score, parts, epilogue) {
   await stage.paint(ART.hall);
   const row = (k, v, note) => h('div', { class: 'end-part' }, h('span', {}, k), h('b', {}, v), h('small', {}, note));
   const hint = score >= 70 ? null : `统一度达到 ${score >= 40 ? 70 : 40} 分，结局还有更多可看`;
+  const epLines = epilogue?.lines?.length ? epilogue.lines : (epilogue?.text ? [epilogue.text] : []);
   const card = stage.add(h('div', { class: 'end-result', 'data-score': score },
     h('div', { class: 'end-frame' }, face(ruler)), // the whole portrait (2:3 like the frame), as upstream 0.4.5
     h('div', { class: 'end-result-body' },
@@ -89,6 +90,7 @@ async function hall(stage, g, ruler, score, parts) {
         row('忠诚', parts.loyalty, '诸将平均忠诚'),
         row('人才', parts.talent, `麾下 ${parts.officers} 人`),
         row('治理', parts.gov, '各城平均统治度')),
+      epLines.length ? h('div', { class: 'end-epilogue' }, ...epLines.map((t) => h('p', {}, t))) : null,
       hint ? h('p', { class: 'end-hint' }, hint) : null),
     h('span', { class: 'end-more' }, '▼')));
   card.getBoundingClientRect(); card.classList.add('in');
@@ -164,7 +166,7 @@ async function thanks(stage, list) {
 
 // Everything after the 军师's congratulation. list: the thanks, one "name@place" a line.
 // Resolves to the stage, still up and black-ready: the caller fades over it, then closes it. onReady: the stage is up.
-export async function playUnification({ g, D, ruler, score, parts, officers, list, onReady }) {
+export async function playUnification({ g, D, ruler, score, parts, epilogue = null, officers, list, onReady }) {
   const shown = [score >= 40 && ART.dawn, score >= 70 && ART.dusk, ART.hall, score >= 40 && ART.court].filter(Boolean);
   await Promise.all(shown.map(preload));
   const stage = makeStage();
@@ -176,7 +178,7 @@ export async function playUnification({ g, D, ruler, score, parts, officers, lis
       await scene(stage, ART.dawn, [`晨光里，${g.cities.length}座城池渐次亮起。`, `走到这里的人，是${name(ruler)}。`]);
       await scene(stage, ART.court, ['百官列于阶下，四方的旗帜都到齐了。', '乱世从这一天起，翻过了最后一页。'], { hold: 5000 });
     }
-    await hall(stage, g, ruler, score, parts);
+    await hall(stage, g, ruler, score, parts, epilogue);
     if (score >= 70) await roll(stage, g, D, ruler, officers);
     stage.clearLayers();
     await thanks(stage, list);
